@@ -10,10 +10,18 @@
  * MailerLite, ni credenciales, ni la estructura interna de la API de terceros. Esto permite
  * cambiar de proveedor de email marketing en el futuro sin tocar el cliente.
  *
- * Estado actual: MailerLite todavía no está conectado (no hay `MAILERLITE_API_KEY`
- * configurada). El endpoint valida la entrada y, si no hay API key, responde con éxito sin
- * intentar la llamada a MailerLite, para no romper la experiencia de usuario mientras se
- * completa la integración. Ver TODO más abajo.
+ * IMPORTANTE sobre la API de MailerLite (developers.mailerlite.com/docs/subscribers):
+ * - El campo `groups` debe llevar IDs numéricos de grupo ya existentes en la cuenta, NUNCA
+ *   un nombre o slug. Por eso el ID se lee de `MAILERLITE_GROUP_ID` (variable de entorno),
+ *   no se hardcodea aquí.
+ * - Las claves del objeto `fields` deben corresponder a campos personalizados ya creados en
+ *   la cuenta de MailerLite (objetivo, nivel_actividad, origen). Si no existen, MailerLite
+ *   puede rechazar la petición. Ver /docs/mailerlite-integration.md para los pasos exactos
+ *   de configuración antes de activar `MAILERLITE_API_KEY`.
+ *
+ * Sin `MAILERLITE_API_KEY` configurada, el endpoint valida la entrada y responde con éxito
+ * sin intentar la llamada a MailerLite, para no romper la experiencia de usuario mientras se
+ * completa la integración.
  */
 
 import { NextResponse } from "next/server";
@@ -45,10 +53,6 @@ export async function POST(request: Request) {
   const apiKey = process.env.MAILERLITE_API_KEY;
 
   if (!apiKey) {
-    // TODO — INTEGRACIÓN MAILERLITE: configurar MAILERLITE_API_KEY en el entorno de
-    // servidor (nunca en el cliente) y sustituir este bloque por la llamada real a la API
-    // de MailerLite (grupo/etiqueta "interes_salud_metabolica", identificador de origen
-    // "calculadora_gasto_calorico"). Ver /docs/mailerlite-integration.md.
     console.info("[lead] MailerLite no configurado; solicitud registrada sin enviar.", {
       source: body.source,
       goal: body.goal,
@@ -57,25 +61,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, delivered: false });
   }
 
-  // Envío real a MailerLite (grupo/etiqueta separados por consentimiento de marketing).
-  const response = await fetch("https://connect.mailerlite.com/api/subscribers", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      email: body.email,
-      fields: {
-        objetivo: body.goal ?? null,
-        nivel_actividad: body.activityLevel ?? null,
-        origen: body.source ?? "calculadora_gasto_calorico",
+  const groupId = process.env.MAILERLITE_GROUP_ID;
+  const groups = body.marketingConsent && groupId ? [groupId] : [];
+
+  let response: Response;
+  try {
+    response = await fetch("https://connect.mailerlite.com/api/subscribers", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Bearer ${apiKey}`,
       },
-      groups: body.marketingConsent ? ["interes_salud_metabolica"] : [],
-    }),
-  });
+      body: JSON.stringify({
+        email: body.email,
+        fields: {
+          objetivo: body.goal ?? null,
+          nivel_actividad: body.activityLevel ?? null,
+          origen: body.source ?? "calculadora_gasto_calorico",
+        },
+        groups,
+      }),
+    });
+  } catch (error) {
+    console.error("[lead] Error de red al llamar a MailerLite.", error);
+    return NextResponse.json({ error: "No se pudo registrar el email." }, { status: 502 });
+  }
 
   if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    console.error("[lead] MailerLite respondió con error.", response.status, errorBody);
     return NextResponse.json({ error: "No se pudo registrar el email." }, { status: 502 });
   }
 

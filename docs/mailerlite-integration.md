@@ -23,18 +23,28 @@ API de MailerLite (connect.mailerlite.com)
 
 ## Configuración
 
-1. Crear la API key en el panel de MailerLite (Integraciones → API).
-2. Definir `MAILERLITE_API_KEY` como variable de entorno **de servidor** en el hosting
-   (Vercel, etc.) — nunca con el prefijo `NEXT_PUBLIC_`, que la expondría al navegador.
-3. Crear en MailerLite:
-   - Un grupo o etiqueta `interes_salud_metabolica` para quienes dan consentimiento de
-     marketing explícito (checkbox separado del envío del resultado, ver §27 del brief de
-     producto y `EmailCapture.tsx`).
-   - Campos personalizados para `objetivo`, `nivel_actividad` y `origen` (ya mapeados en el
-     stub de `route.ts`).
-4. Sustituir el bloque `TODO — INTEGRACIÓN MAILERLITE` en `src/app/api/lead/route.ts` por la
-   llamada real (el stub ya incluye la llamada `fetch` construida, solo pendiente de que
-   exista la API key en el entorno).
+**Importante**: la API de MailerLite (`POST /api/subscribers`) exige que `groups` contenga
+**IDs numéricos** de grupos ya existentes, nunca un nombre o slug — y que las claves de
+`fields` correspondan a campos personalizados ya creados en la cuenta. Por eso hay que crear
+estas cosas en MailerLite **antes** de activar la integración, en este orden:
+
+1. En MailerLite, crear un grupo para consentimiento de marketing (p. ej. llamado
+   "Interés salud metabólica"). Abrir el grupo y copiar su **ID numérico** (aparece en la
+   URL del grupo, algo como `.../groups/123456789012345678`).
+2. En MailerLite, crear tres campos personalizados con estas claves exactas:
+   - `objetivo`
+   - `nivel_actividad`
+   - `origen`
+3. Crear la API key en el panel de MailerLite (Integraciones → API).
+4. En el hosting (Vercel, etc.), definir como variables de entorno **de servidor** (nunca
+   con el prefijo `NEXT_PUBLIC_`, que las expondría al navegador):
+   - `MAILERLITE_API_KEY` — la clave del paso 3.
+   - `MAILERLITE_GROUP_ID` — el ID numérico del grupo del paso 1.
+5. Redesplegar. `src/app/api/lead/route.ts` ya implementa la llamada real a MailerLite; se
+   activa automáticamente en cuanto detecta `MAILERLITE_API_KEY` en el entorno.
+
+Si `MAILERLITE_GROUP_ID` no está configurada, el endpoint sigue dando de alta al suscriptor
+(email + campos), simplemente sin añadirlo a ningún grupo de marketing.
 
 ## Identificador de origen
 
