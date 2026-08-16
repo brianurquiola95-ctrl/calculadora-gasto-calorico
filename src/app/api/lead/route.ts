@@ -15,9 +15,13 @@
  *   un nombre o slug. Por eso el ID se lee de `MAILERLITE_GROUP_ID` (variable de entorno),
  *   no se hardcodea aquí.
  * - Las claves del objeto `fields` deben corresponder a campos personalizados ya creados en
- *   la cuenta de MailerLite (objetivo, nivel_actividad, origen). Si no existen, MailerLite
- *   puede rechazar la petición. Ver /docs/mailerlite-integration.md para los pasos exactos
- *   de configuración antes de activar `MAILERLITE_API_KEY`.
+ *   la cuenta de MailerLite: objetivo, nivel_actividad, origen, gasto_estimado y
+ *   objetivo_estimado. Si no existen, MailerLite puede rechazar la petición. Ver
+ *   /docs/mailerlite-integration.md para los pasos exactos de configuración antes de
+ *   activar `MAILERLITE_API_KEY`.
+ * - `gasto_estimado` y `objetivo_estimado` llegan ya formateados como texto en español
+ *   (ej. "2.200–2.700 kcal/día"), listos para usarse como merge tags en un email de
+ *   MailerLite sin tener que combinar varios campos numéricos en el editor.
  *
  * Sin `MAILERLITE_API_KEY` configurada, el endpoint valida la entrada y responde con éxito
  * sin intentar la llamada a MailerLite, para no romper la experiencia de usuario mientras se
@@ -31,9 +35,11 @@ interface LeadPayload {
   marketingConsent: boolean;
   source: string;
   goal?: string;
-  tdeeRange?: unknown;
   activityLevel?: string;
-  goalRange?: unknown;
+  /** Texto ya formateado, listo para usar en un merge tag de email (ej. "2.200–2.700 kcal/día"). */
+  gastoEstimado?: string;
+  /** Texto ya formateado, o el mensaje de valoración individual si el objetivo no era seguro. */
+  objetivoEstimado?: string;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,8 +67,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, delivered: false });
   }
 
-  const groupId = process.env.MAILERLITE_GROUP_ID;
-  const groups = body.marketingConsent && groupId ? [groupId] : [];
+  // MAILERLITE_GROUP_ID: grupo de marketing, solo si el usuario dio ese consentimiento.
+  // MAILERLITE_RESULT_GROUP_ID (opcional): grupo que se añade SIEMPRE, pensado como disparador
+  // de la automatización que envía el email de resultado, independientemente del consentimiento
+  // de marketing (ver "Separación de consentimientos" en docs/mailerlite-integration.md).
+  const marketingGroupId = process.env.MAILERLITE_GROUP_ID;
+  const resultGroupId = process.env.MAILERLITE_RESULT_GROUP_ID;
+  const groups = [
+    ...(resultGroupId ? [resultGroupId] : []),
+    ...(body.marketingConsent && marketingGroupId ? [marketingGroupId] : []),
+  ];
 
   let response: Response;
   try {
@@ -79,6 +93,8 @@ export async function POST(request: Request) {
           objetivo: body.goal ?? null,
           nivel_actividad: body.activityLevel ?? null,
           origen: body.source ?? "calculadora_gasto_calorico",
+          gasto_estimado: body.gastoEstimado ?? null,
+          objetivo_estimado: body.objetivoEstimado ?? null,
         },
         groups,
       }),

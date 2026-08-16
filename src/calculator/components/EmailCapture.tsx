@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/calculator/components/ui/Button";
+import { ACTIVITY_LEVEL_LABELS, GOAL_LABELS } from "@/calculator/content/copy";
 import type { CalculatorResult } from "@/calculator/calculations/orchestrateCalculation";
 import type { WizardData } from "@/calculator/components/wizardState";
 
@@ -21,6 +22,11 @@ export function EmailCapture({ result, data }: EmailCaptureProps) {
     e.preventDefault();
     setState("sending");
 
+    const gastoEstimado = `${result.tdeeRange.lower.toLocaleString("es-ES")}–${result.tdeeRange.upper.toLocaleString("es-ES")} kcal/día`;
+    const objetivoEstimado = result.goalResult.safe
+      ? `${result.goalResult.range.lower.toLocaleString("es-ES")}–${result.goalResult.range.upper.toLocaleString("es-ES")} kcal/día`
+      : "Requiere valoración individual con un profesional";
+
     try {
       const response = await fetch("/api/lead", {
         method: "POST",
@@ -29,10 +35,10 @@ export function EmailCapture({ result, data }: EmailCaptureProps) {
           email,
           marketingConsent,
           source: "calculadora_gasto_calorico",
-          goal: data.goal,
-          tdeeRange: result.tdeeBreakdown.tdee,
-          activityLevel: result.activityLevel.level,
-          goalRange: result.goalResult.range,
+          goal: data.goal ? GOAL_LABELS[data.goal].label : undefined,
+          activityLevel: ACTIVITY_LEVEL_LABELS[result.activityLevel.level].label,
+          gastoEstimado,
+          objetivoEstimado,
         }),
       });
       setState(response.ok ? "success" : "error");
