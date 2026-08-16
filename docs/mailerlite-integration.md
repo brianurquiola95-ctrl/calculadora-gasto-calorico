@@ -1,0 +1,70 @@
+# Arquitectura de integración con MailerLite
+
+Estado actual: **no implementada en producción**. Este documento describe la arquitectura
+recomendada para cuando se decida activarla, y el estado del stub ya presente en el
+repositorio (`src/app/api/lead/route.ts`).
+
+## Principio de seguridad
+
+La API key de MailerLite **nunca** debe vivir en el frontend (ni en código, ni en variables
+`NEXT_PUBLIC_*`, ni en el bundle de JavaScript enviado al navegador). El navegador del
+usuario solo debe hablar con un endpoint propio de nuestro servidor; ese endpoint es el único
+que conoce la API key de MailerLite y hace la llamada a su API.
+
+```
+Navegador (EmailCapture.tsx)
+   │  POST /api/lead  { email, marketingConsent, source, goal, ... }
+   ▼
+Servidor Next.js (Route Handler: src/app/api/lead/route.ts)
+   │  usa process.env.MAILERLITE_API_KEY (variable de entorno de servidor)
+   ▼
+API de MailerLite (connect.mailerlite.com)
+```
+
+## Configuración
+
+1. Crear la API key en el panel de MailerLite (Integraciones → API).
+2. Definir `MAILERLITE_API_KEY` como variable de entorno **de servidor** en el hosting
+   (Vercel, etc.) — nunca con el prefijo `NEXT_PUBLIC_`, que la expondría al navegador.
+3. Crear en MailerLite:
+   - Un grupo o etiqueta `interes_salud_metabolica` para quienes dan consentimiento de
+     marketing explícito (checkbox separado del envío del resultado, ver §27 del brief de
+     producto y `EmailCapture.tsx`).
+   - Campos personalizados para `objetivo`, `nivel_actividad` y `origen` (ya mapeados en el
+     stub de `route.ts`).
+4. Sustituir el bloque `TODO — INTEGRACIÓN MAILERLITE` en `src/app/api/lead/route.ts` por la
+   llamada real (el stub ya incluye la llamada `fetch` construida, solo pendiente de que
+   exista la API key en el entorno).
+
+## Identificador de origen
+
+Todas las suscripciones originadas en esta herramienta deben etiquetarse con
+`source: "calculadora_gasto_calorico"`, para poder distinguirlas de otras futuras
+herramientas del ecosistema de Consulta Abierta (calculadora de proteína, de fibra, etc. —
+ver §38 del brief de producto).
+
+## Separación de consentimientos
+
+El envío del resultado de la calculadora (`email`) y la suscripción a contenido de marketing
+(`marketingConsent`) son dos consentimientos independientes, capturados con dos controles de
+formulario distintos en `EmailCapture.tsx`. El checkbox de marketing **nunca** viene
+pre-marcado. Si `marketingConsent` es `false`, el email puede seguir usándose para el envío
+puntual del resultado, pero no debe añadirse al grupo de marketing en MailerLite.
+
+## Datos considerados para el payload
+
+- email
+- objetivo (`goal`)
+- gasto energético estimado y rango (`tdeeRange`, `goalRange`)
+- nivel de actividad estimado (`activityLevel`)
+- origen (`source` = `calculadora_gasto_calorico`)
+
+Deliberadamente **no** se envían datos personales identificables adicionales (peso, altura,
+edad, % de grasa corporal) al proveedor de email marketing, siguiendo el principio de
+minimización de datos (ver §29 del brief de producto).
+
+## Futuro ecosistema
+
+Este mismo patrón de Route Handler + variable de entorno de servidor debe reutilizarse para
+cualquier futura herramienta del ecosistema de Consulta Abierta que necesite capturar email,
+en vez de duplicar lógica de integración por herramienta.

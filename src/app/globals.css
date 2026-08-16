@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+/*
+ * Identidad visual — Consulta Abierta por Dr. Urquiola
+ * Médica, moderna, minimalista, premium, científica. Azul petróleo + coral como acento,
+ * fondo claro, mucho espacio en blanco, bordes redondeados moderados, sombras sutiles.
+ * Inspiración: Apple Health / WHOOP / Oura. Nada de estética de gimnasio.
+ */
+
+:root {
+  /* Azul petróleo — color de marca principal */
+  --color-primary-950: #07262b;
+  --color-primary-900: #0c3339;
+  --color-primary-800: #123f47;
+  --color-primary-700: #1a5560;
+  --color-primary-600: #226878;
+  --color-primary-500: #2c7e8f;
+  --color-primary-400: #5aa3af;
+  --color-primary-300: #8fc3cb;
+  --color-primary-200: #c3e0e3;
+  --color-primary-100: #e1f0f1;
+  --color-primary-50: #f1f8f8;
+
+  /* Coral — color de acento */
+  --color-accent-900: #6f2013;
+  --color-accent-800: #8c2c1b;
+  --color-accent-700: #c2412f;
+  --color-accent-600: #de5039;
+  --color-accent-500: #f0654b;
+  --color-accent-400: #f58870;
+  --color-accent-300: #f9ac9c;
+  --color-accent-200: #fcd1c6;
+  --color-accent-100: #fde8e2;
+  --color-accent-50: #fef4f1;
+
+  --background: #fafbfb;
+  --surface: #ffffff;
+  --foreground: #16292c;
+  --foreground-muted: #55686d;
+  --border-subtle: #e3e9ea;
+
+  --radius-card: 1rem;
+  --radius-control: 0.65rem;
+  --shadow-card: 0 1px 2px rgba(15, 45, 51, 0.04), 0 6px 20px rgba(15, 45, 51, 0.06);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-primary-950: var(--color-primary-950);
+  --color-primary-900: var(--color-primary-900);
+  --color-primary-800: var(--color-primary-800);
+  --color-primary-700: var(--color-primary-700);
+  --color-primary-600: var(--color-primary-600);
+  --color-primary-500: var(--color-primary-500);
+  --color-primary-400: var(--color-primary-400);
+  --color-primary-300: var(--color-primary-300);
+  --color-primary-200: var(--color-primary-200);
+  --color-primary-100: var(--color-primary-100);
+  --color-primary-50: var(--color-primary-50);
+
+  --color-accent-900: var(--color-accent-900);
+  --color-accent-800: var(--color-accent-800);
+  --color-accent-700: var(--color-accent-700);
+  --color-accent-600: var(--color-accent-600);
+  --color-accent-500: var(--color-accent-500);
+  --color-accent-400: var(--color-accent-400);
+  --color-accent-300: var(--color-accent-300);
+  --color-accent-200: var(--color-accent-200);
+  --color-accent-100: var(--color-accent-100);
+  --color-accent-50: var(--color-accent-50);
+
+  --font-sans: var(--font-geist-sans);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b1516;
+    --surface: #101d1f;
+    --foreground: #eef4f4;
+    --foreground-muted: #9db1b4;
+    --border-subtle: #1e2f31;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+* {
+  border-color: var(--border-subtle);
+}
+
+/* Foco visible consistente en toda la herramienta (accesibilidad por teclado). */
+:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
