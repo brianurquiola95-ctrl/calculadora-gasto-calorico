@@ -1,4 +1,5 @@
 import { CalculatorWizard } from "@/calculator/components/CalculatorWizard";
+import { RecalibrationSection } from "@/calculator/components/RecalibrationSection";
 import { SeoContent } from "@/calculator/content/SeoContent";
 import { MEDICAL_DISCLAIMER, PHILOSOPHY_QUOTE } from "@/calculator/content/copy";
 
@@ -30,8 +31,14 @@ export default function Home() {
           <p className="mx-auto mt-5 max-w-md text-sm italic text-primary-700">&ldquo;{PHILOSOPHY_QUOTE}&rdquo;</p>
         </section>
 
-        <section className="px-4 pb-20 sm:px-6">
+        <section className="px-4 pb-12 sm:px-6">
           <CalculatorWizard />
+        </section>
+
+        <section className="border-t border-border-subtle px-4 py-16 sm:px-6">
+          <div className="mx-auto max-w-2xl">
+            <RecalibrationSection />
+          </div>
         </section>
 
         <section

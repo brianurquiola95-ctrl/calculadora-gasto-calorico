@@ -6,7 +6,6 @@ import { validateInputs } from "@/calculator/calculations/validateInputs";
 import { Button } from "@/calculator/components/ui/Button";
 import { Card } from "@/calculator/components/ui/Card";
 import { ProgressBar } from "@/calculator/components/ui/ProgressBar";
-import { RecalibrationSection } from "@/calculator/components/RecalibrationSection";
 import { Step1PersonalData } from "@/calculator/components/Step1PersonalData";
 import { Step2Activity } from "@/calculator/components/Step2Activity";
 import { Step3Goal } from "@/calculator/components/Step3Goal";
@@ -106,9 +105,6 @@ export function CalculatorWizard() {
           <Button variant="ghost" onClick={goBack}>
             ← Volver a tu objetivo
           </Button>
-          <div className="mt-6">
-            <RecalibrationSection />
-          </div>
         </div>
       )}
     </div>
